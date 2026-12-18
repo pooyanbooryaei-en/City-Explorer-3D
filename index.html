@@ -20,7 +20,7 @@
 .action{width:54px;height:54px;border-radius:17px;border:1px solid #ffffff80;background:#13243bd9;color:#fff;font-weight:800;font-size:9px;padding:2px;box-shadow:0 5px 16px #0005;touch-action:none}
 .action.primary{background:#16a5a0e8}.action:active{transform:scale(.94);background:#2875a8}
 #toast{position:absolute;bottom:180px;left:50%;transform:translateX(-50%);background:#101827dd;border:1px solid #ffffff35;border-radius:12px;padding:8px 12px;font-size:12px;opacity:0;transition:opacity .2s}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(145deg,#101827,#1c3850);z-index:5;font-weight:700}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(145deg,#101827,#1c3850);z-index:9;font-weight:700}#mainMenu{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(120deg,#071521ee,#0a2238cc)}#mainMenu .panel{width:min(440px,100%);padding:28px;border:1px solid #ffffff38;border-radius:26px;background:#0b1c2bef;box-shadow:0 24px 80px #0009}#mainMenu .eyebrow{color:#52d9c7;font-size:11px;font-weight:900;letter-spacing:3px}#mainMenu h1{font-size:clamp(30px,8vw,46px);line-height:1;margin:12px 0 8px}#mainMenu p{color:#b4c9d8;font-size:13px;line-height:1.7;margin:0 0 22px}#startGame{width:100%;border:0;border-radius:15px;padding:16px;background:linear-gradient(100deg,#22b7a9,#267eaa);color:white;font-size:15px;font-weight:900}#menuNote{margin-top:14px;color:#8da8bb;font-size:11px;text-align:center}
 #loading small{display:block;color:#9fb3c8;font-weight:400;text-align:center;margin-top:8px}
 @media(min-width:800px){#joystick{width:150px;height:150px}#stick{left:45px;top:45px}.actions{right:32px;bottom:32px}}
 </style>
@@ -30,7 +30,7 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="loading">CITY EXPLORER 3D<small>Preparing your city…</small></div>
+<div id="loading">CITY EXPLORER 3D<small>Preparing your city…</small></div><div id="mainMenu"><div class="panel"><div class="eyebrow">OPEN WORLD • MOBILE</div><h1>CITY<br><span style="color:#42d6c5">EXPLORER 3D</span></h1><p>یک شهر بزرگ‌تر برای گشت‌وگذار؛ خیابان‌های بازتر، ماشین‌ها و شهروندانی که در محیط زندگی می‌کنند.</p><button id="startGame">ورود به شهر ←</button><div id="menuNote">حرکت با جوی‌استیک • چرخاندن دوربین با کشیدن صفحه</div></div></div>
 <div id="hud">
  <div class="top">
   <div class="pill"><div class="brand">CITY EXPLORER <span style="color:#42d6c5">3D</span></div><div class="sub">REBORN • MOBILE EDITION</div></div>
@@ -62,13 +62,13 @@ const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,meta
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x657d68));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const roadMat=mat(0x303944),lineMat=mat(0xe8dfb5),sideMat=mat(0xb7b8ad);
 function box(w,h,d,material,x,y,z,sh=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;scene.add(o);return o}
-for(let i=-4;i<=4;i++){
- const p=i*22;box(9,.08,220,roadMat,p,.045,0,false);box(220,.08,9,roadMat,0,.05,p,false);
- for(let k=-9;k<=9;k++){box(.18,.025,2.3,lineMat,p,.1,k*11,false);box(2.3,.025,.18,lineMat,k*11,.1,p,false)}
+for(let i=-3;i<=3;i++){
+ const p=i*30;box(9,.08,220,roadMat,p,.045,0,false);box(220,.08,9,roadMat,0,.05,p,false);
+ for(let k=-7;k<=7;k++){box(.18,.025,2.3,lineMat,p,.1,k*15,false);box(2.3,.025,.18,lineMat,k*15,.1,p,false)}
 }
 for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){
  if(Math.abs(x)<1&&Math.abs(z)<1)continue;
- const px=x*22+(Math.random()-.5)*5,pz=z*22+(Math.random()-.5)*5,w=8+Math.random()*5,d=8+Math.random()*5,h=7+Math.random()*25;
+ const px=x*30+(Math.random()-.5)*4,pz=z*30+(Math.random()-.5)*4,w=9+Math.random()*5,d=9+Math.random()*5,h=7+Math.random()*22;
  const colors=[0xc4b9a6,0x8fa6b6,0xd0c7b5,0x8c969d,0xb6a28e];
  const b=box(w,h,d,mat(colors[Math.floor(Math.random()*colors.length)]),px,h/2,pz);
  const roof=box(w+.15,.25,d+.15,mat(0x414d59),px,h+.12,pz,false);
@@ -252,7 +252,7 @@ velocityY-=18*dt;avatar.position.y+=velocityY*dt;if(avatar.position.y<=0){avatar
 if(performance.now()<wavingUntil){rightArm.upper.rotation.z=-.85;rightArm.fore.rotation.z=-.45}else{rightArm.upper.rotation.z*=.8;rightArm.fore.rotation.z*=.8}
 if(activeBall){activeBall.position.addScaledVector(activeBall.userData.velocity,dt);activeBall.userData.velocity.multiplyScalar(.985);activeBall.position.y=.28+Math.abs(Math.sin(performance.now()*.012))*.08;if(activeBall.position.distanceTo(avatar.position)>22){scene.remove(activeBall);activeBall=null}}
 cameraUpdate();document.querySelector('#speed').textContent=Math.round((moving?speed:0)*3.6)+' KM/H';renderer.render(scene,camera)}
-animate();document.querySelector('#loading').style.display='none';toast('Welcome to your new city!');
+animate();document.querySelector('#loading').style.display='none';document.querySelector('#startGame').addEventListener('click',()=>{document.querySelector('#mainMenu').style.display='none';toast('Welcome to your new city!')});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
