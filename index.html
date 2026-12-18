@@ -77,11 +77,11 @@ const skin=mat(0xc98e69),skinLight=mat(0xd99e7b),shirt=mat(0x172b46),shirtLight=
 function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function capsule(parent,r,len,material,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,5,12),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function joint(parent,x,y,z,r,material=skin){return sphere(parent,r,material,x,y,z)}
-// Torso: separate chest, waist and pelvis create a more human silhouette.
-const pelvis=capsule(avatar,.31,.25,pants,0,1.02,0);pelvis.scale.set(1.05,.82,.78);
-const waist=capsule(avatar,.31,.28,shirt,0,1.36,0);waist.scale.set(.92,1,.78);
-const chest=capsule(avatar,.39,.55,shirt,0,1.83,0);chest.scale.set(1.12,1,.82);
-sphere(avatar,.23,shirtLight,0,2.13,-.015,1.65,.72,.82);
+// Tailored torso profile: narrower waist, broad chest and defined shoulders.
+const pelvis=capsule(avatar,.29,.22,pants,0,1.02,0);pelvis.scale.set(1.08,.82,.82);
+const torsoProfile=[new THREE.Vector2(0,0),new THREE.Vector2(.25,0),new THREE.Vector2(.31,.09),new THREE.Vector2(.30,.34),new THREE.Vector2(.34,.52),new THREE.Vector2(.42,.76),new THREE.Vector2(.43,.98),new THREE.Vector2(.34,1.17),new THREE.Vector2(.18,1.23),new THREE.Vector2(0,1.23)];
+const torsoMesh=new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,20),shirt);torsoMesh.position.y=.99;torsoMesh.castShadow=true;torsoMesh.receiveShadow=true;avatar.add(torsoMesh);
+sphere(avatar,.19,shirtLight,0,2.12,-.015,1.75,.65,.78);
 const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.045,8,20),accent);collar.position.set(0,2.22,0);collar.rotation.x=Math.PI/2;avatar.add(collar);
 const neck=capsule(avatar,.115,.16,skin,0,2.36,0);
 // Head and jaw.
@@ -94,13 +94,13 @@ for(const side of [-1,1]){
  sphere(head,.09,skin,side*.326,-.005,0,.62,1,.7);
  sphere(head,.043,skinLight,side*.36,-.005,.035,.55,.8,.42);
  // Brows, eyes, iris and pupils face toward +Z.
- sphere(head,.105,brow,side*.135,.105,.269,1.25,.27,.42);
+ sphere(head,.105,brow,side*.135,.145,.286,1.25,.22,.35);
  sphere(head,.095,eyeWhite,side*.135,.045,.285,1,.72,.42);
  sphere(head,.047,iris,side*.135,.043,.322,1,1,.45);
  sphere(head,.024,pupil,side*.135,.043,.342,1,1,.4);
  sphere(head,.012,eyeWhite,side*.12,.063,.355,1,1,.5);
  // Upper eyelid adds shape and expression.
- const lid=sphere(head,.098,skin,side*.135,.105,.292,1.08,.16,.34);
+ const lid=sphere(head,.095,skin,side*.135,.125,.318,1.08,.075,.22);
 }
 const noseBridge=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.13,4,10),skinLight);noseBridge.position.set(0,-.005,.29);noseBridge.rotation.x=-.12;head.add(noseBridge);
 sphere(head,.075,skin,0,-.105,.34,.86,.55,.72);
@@ -181,7 +181,15 @@ document.querySelector('#run').addEventListener('pointerdown',()=>sprinting=true
 document.querySelector('#jump').addEventListener('pointerdown',()=>{if(onGround){velocityY=7.2;onGround=false}});
 let toastTimer;function toast(s){const t=document.querySelector('#toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity=0,1700)}
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const moving=Math.abs(moveX)+Math.abs(moveY)>.08;const speed=sprinting?7.2:4.2;
-if(moving){const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX)).normalize();avatar.position.addScaledVector(dir,speed*dt);avatar.rotation.y=Math.atan2(dir.x,dir.z);walkT+=dt*(sprinting?13:8);legL.rotation.x=Math.sin(walkT)*.65;legR.rotation.x=-Math.sin(walkT)*.65;armL.rotation.x=-Math.sin(walkT)*.5;armR.rotation.x=Math.sin(walkT)*.5}else{legL.rotation.x*=.8;legR.rotation.x*=.8;armL.rotation.x*=.8;armR.rotation.x*=.8}
+if(moving){const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX)).normalize();avatar.position.addScaledVector(dir,speed*dt);avatar.rotation.y=Math.atan2(dir.x,dir.z);walkT+=dt*(sprinting?13:8);
+const stride=Math.sin(walkT),lift=Math.max(0,Math.cos(walkT))*.42;
+leftLeg.thigh.rotation.x=stride*.48;rightLeg.thigh.rotation.x=-stride*.48;
+leftLeg.shin.rotation.x=lift;rightLeg.shin.rotation.x=Math.max(0,-Math.cos(walkT))*.42;
+leftLeg.foot.rotation.x=-leftLeg.shin.rotation.x*.55;rightLeg.foot.rotation.x=-rightLeg.shin.rotation.x*.55;
+leftArm.upper.rotation.x=-stride*.38;rightArm.upper.rotation.x=stride*.38;
+leftArm.fore.rotation.x=-.12+Math.max(0,stride)*.35;rightArm.fore.rotation.x=-.12+Math.max(0,-stride)*.35;
+}else{for(const limb of [leftLeg.thigh,rightLeg.thigh,leftLeg.shin,rightLeg.shin,leftLeg.foot,rightLeg.foot,leftArm.upper,rightArm.upper,leftArm.fore,rightArm.fore])limb.rotation.x*=Math.pow(.001,dt)}
+if(!onGround){leftArm.upper.rotation.x=-.65;rightArm.upper.rotation.x=-.65;leftLeg.thigh.rotation.x=.25;rightLeg.thigh.rotation.x=.25}
 velocityY-=18*dt;avatar.position.y+=velocityY*dt;if(avatar.position.y<=0){avatar.position.y=0;velocityY=0;onGround=true}
 cameraUpdate();document.querySelector('#speed').textContent=Math.round((moving?speed:0)*3.6)+' KM/H';renderer.render(scene,camera)}
 animate();document.querySelector('#loading').style.display='none';toast('Welcome to your new city!');
