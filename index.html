@@ -73,21 +73,99 @@ for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){
  if(Math.random()>.45){const trunk= new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2,6),mat(0x60452f));trunk.position.set(px+w/2+1,1,pz);scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),mat(0x397b55));crown.position.set(px+w/2+1,3,pz);crown.castShadow=true;scene.add(crown)}
 }
 const avatar=new THREE.Group();scene.add(avatar);
-const skin=mat(0xc98e69),shirt=mat(0x172b46),pants=mat(0x25364b),shoe=mat(0xe6e9ed),accent=mat(0x32c9bd),hair=mat(0x20232b);
-function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
-function limb(parent,top,bottom,len,r1,r2){const g=new THREE.Group();g.position.copy(top);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,len,10),bottom);mesh.position.y=-len/2;mesh.castShadow=true;g.add(mesh);parent.add(g);return g}
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.78,5,12),shirt);torso.position.y=1.75;torso.castShadow=true;avatar.add(torso);
-const neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.22,10),skin);neck.position.y=2.32;avatar.add(neck);
-const head=sphere(avatar,.36,skin,0,2.68,0,1,.98,.92);
-sphere(avatar,.37,hair,0,2.88,-.035,1,.5,1);
-for(let i=-2;i<=2;i++)sphere(avatar,.12,hair,i*.13,2.82,.22,.9,.55,.75);
-const eyeMat=mat(0x17212b),white=mat(0xffffff);
-for(const x of [-.13,.13]){sphere(avatar,.065,white,x,2.69,.316);sphere(avatar,.029,eyeMat,x,2.69,.365)}
-const legL=limb(avatar,new THREE.Vector3(-.2,1.28,0),pants,.78,.17,.13),legR=limb(avatar,new THREE.Vector3(.2,1.28,0),pants,.78,.17,.13);
-const armL=limb(avatar,new THREE.Vector3(-.52,2.05,0),shirt,.68,.13,.105),armR=limb(avatar,new THREE.Vector3(.52,2.05,0),shirt,.68,.13,.105);
-for(const [x,g] of [[-.2,legL],[.2,legR]]){const foot=new THREE.Mesh(new THREE.BoxGeometry(.28,.16,.48),shoe);foot.position.set(0,-.8,.12);foot.castShadow=true;g.add(foot)}
-for(const [x,g] of [[-.52,armL],[.52,armR]]){const hand=sphere(g,.13,skin,0,-.7,0);hand.position.y=-.7}
-const stripe=new THREE.Mesh(new THREE.BoxGeometry(.12,.65,.025),accent);stripe.position.set(.25,1.8,.415);avatar.add(stripe);
+const skin=mat(0xc98e69),skinLight=mat(0xd99e7b),shirt=mat(0x172b46),shirtLight=mat(0x263e5c),pants=mat(0x25364b),pantsLight=mat(0x354a63),shoe=mat(0xe6e9ed),shoeDark=mat(0x263241),accent=mat(0x32c9bd),hair=mat(0x20232b),brow=mat(0x29252a),eyeWhite=mat(0xfff8ed),iris=mat(0x4c8792),pupil=mat(0x101923),mouthMat=mat(0x713f42),lipMat=mat(0xa85f60),soleMat=mat(0x18232e);
+function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function capsule(parent,r,len,material,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,5,12),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function joint(parent,x,y,z,r,material=skin){return sphere(parent,r,material,x,y,z)}
+// Torso: separate chest, waist and pelvis create a more human silhouette.
+const pelvis=capsule(avatar,.31,.25,pants,0,1.02,0);pelvis.scale.set(1.05,.82,.78);
+const waist=capsule(avatar,.31,.28,shirt,0,1.36,0);waist.scale.set(.92,1,.78);
+const chest=capsule(avatar,.39,.55,shirt,0,1.83,0);chest.scale.set(1.12,1,.82);
+sphere(avatar,.23,shirtLight,0,2.13,-.015,1.65,.72,.82);
+const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.045,8,20),accent);collar.position.set(0,2.22,0);collar.rotation.x=Math.PI/2;avatar.add(collar);
+const neck=capsule(avatar,.115,.16,skin,0,2.36,0);
+// Head and jaw.
+const head=new THREE.Group();head.position.set(0,2.72,0);avatar.add(head);
+sphere(head,.335,skin,0,0,0,.91,1.03,.86);
+sphere(head,.255,skinLight,0,-.135,.045,.93,.58,.82); // lower face and chin
+sphere(head,.18,skin,0,-.225,.07,.83,.43,.72); // chin
+// Ears with inner folds.
+for(const side of [-1,1]){
+ sphere(head,.09,skin,side*.326,-.005,0,.62,1,.7);
+ sphere(head,.043,skinLight,side*.36,-.005,.035,.55,.8,.42);
+ // Brows, eyes, iris and pupils face toward +Z.
+ sphere(head,.105,brow,side*.135,.105,.269,1.25,.27,.42);
+ sphere(head,.095,eyeWhite,side*.135,.045,.285,1,.72,.42);
+ sphere(head,.047,iris,side*.135,.043,.322,1,1,.45);
+ sphere(head,.024,pupil,side*.135,.043,.342,1,1,.4);
+ sphere(head,.012,eyeWhite,side*.12,.063,.355,1,1,.5);
+ // Upper eyelid adds shape and expression.
+ const lid=sphere(head,.098,skin,side*.135,.105,.292,1.08,.16,.34);
+}
+const noseBridge=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.13,4,10),skinLight);noseBridge.position.set(0,-.005,.29);noseBridge.rotation.x=-.12;head.add(noseBridge);
+sphere(head,.075,skin,0,-.105,.34,.86,.55,.72);
+for(const side of [-1,1])sphere(head,.028,skin,side*.055,-.125,.36,.8,.65,.6);
+sphere(head,.018,brow,-.035,-.13,.386,.8,.55,.6);sphere(head,.018,brow,.035,-.13,.386,.8,.55,.6);
+// Mouth, lips and subtle smile crease.
+sphere(head,.092,mouthMat,0,-.205,.305,1,.25,.35);
+sphere(head,.087,lipMat,0,-.19,.321,1,.16,.32);
+sphere(head,.079,skinLight,0,-.244,.312,1,.18,.3);
+// Hair cap and layered fringe, plus side/back volume.
+sphere(head,.345,hair,0,.205,-.025,1.02,.52,.94);
+for(let i=-3;i<=3;i++){
+ const x=i*.085;
+ const lock=sphere(head,.105,hair,x,.135,.245,.8,1.1,.72);
+ lock.rotation.z=-i*.10;
+}
+sphere(head,.12,hair,-.29,.055,-.015,.65,1.25,.8);sphere(head,.12,hair,.29,.055,-.015,.65,1.25,.8);
+// Neckline and jacket seams.
+const seamMat=mat(0x54718b);
+for(const side of [-1,1]){
+ const seam=new THREE.Mesh(new THREE.BoxGeometry(.025,.43,.018),seamMat);seam.position.set(side*.245,1.79,.315);avatar.add(seam);
+}
+// Articulated arm builder: upper arm and forearm pivots, wrist, palm and five fingers.
+function makeArm(side){
+ const shoulder=joint(avatar,side*.43,2.05,0,.205,shirtLight);
+ const upper=new THREE.Group();upper.position.set(side*.48,2.03,0);avatar.add(upper);
+ capsule(upper,.135,.31,shirt,0,-.22,0);
+ joint(upper,0,-.43,0,.115,skin);
+ const fore=new THREE.Group();fore.position.set(0,-.43,0);upper.add(fore);
+ capsule(fore,.105,.31,skin,0,-.205,.005);
+ const wrist=joint(fore,0,-.39,.015,.085,skin);
+ const hand=new THREE.Group();hand.position.set(0,-.47,.025);fore.add(hand);
+ sphere(hand,.105,skin,0,-.025,.025,.92,1.12,.62);
+ // Fingers spread across the front of the palm; thumb angles outward.
+ for(let i=0;i<4;i++){
+  const fx=(i-1.5)*.047, length=[.105,.14,.13,.095][i];
+  const finger=capsule(hand,.024,length,skin,fx,-.13-length*.36,.065);
+  finger.rotation.z=(i-1.5)*-.075;
+  sphere(hand,.024,skin,fx,-.13-length*.72,.066,.95,1,.9);
+ }
+ const thumb=capsule(hand,.031,.105,skin,side*.105,-.075,.005);
+ thumb.rotation.z=side*.82;thumb.rotation.x=-.2;
+ sphere(hand,.03,skin,side*.145,-.13,.045);
+ return {upper,fore,hand};
+}
+const leftArm=makeArm(-1),rightArm=makeArm(1),armL=leftArm.upper,armR=rightArm.upper;
+// Articulated legs: thighs, knees, shins, ankles and shaped sneakers.
+function makeLeg(side){
+ const hip=joint(avatar,side*.19,1.02,0,.19,pants);
+ const thigh=new THREE.Group();thigh.position.set(side*.19,1.03,0);avatar.add(thigh);
+ capsule(thigh,.16,.36,pants,0,-.24,0);
+ joint(thigh,0,-.47,0,.125,pantsLight);
+ const shin=new THREE.Group();shin.position.set(0,-.47,0);thigh.add(shin);
+ capsule(shin,.115,.38,pantsLight,0,-.24,0);
+ joint(shin,0,-.48,.015,.09,skin);
+ const ankle=joint(shin,0,-.49,.015,.08,pants);
+ const foot=new THREE.Group();foot.position.set(0,-.52,.11);shin.add(foot);
+ const upperShoe=new THREE.Mesh(new THREE.BoxGeometry(.255,.16,.43),shoe);upperShoe.position.set(0,.015,.055);upperShoe.castShadow=true;upperShoe.receiveShadow=true;foot.add(upperShoe);
+ const toe=sphere(foot,.12,shoe,0,-.005,.235,1,.65,1.15);
+ const sole=new THREE.Mesh(new THREE.BoxGeometry(.27,.055,.46),soleMat);sole.position.set(0,-.075,.065);foot.add(sole);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.19,.018,.025),accent);stripe.position.set(0,.065,.09);foot.add(stripe);
+ return {thigh,shin,foot};
+}
+const leftLeg=makeLeg(-1),rightLeg=makeLeg(1),legL=leftLeg.thigh,legR=rightLeg.thigh;
+const stripe=new THREE.Mesh(new THREE.BoxGeometry(.09,.5,.025),accent);stripe.position.set(.255,1.78,.326);avatar.add(stripe);
 avatar.position.set(0,0,0);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.65,24),new THREE.MeshBasicMaterial({color:0x18202a,transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.035;avatar.add(shadow);
 let yaw=0,moveX=0,moveY=0,velocityY=0,onGround=true,sprinting=false,walkT=0,dragging=false,lastX=0,lastY=0;
